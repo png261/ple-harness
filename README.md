@@ -35,13 +35,16 @@ For each task, `harness.solve`:
 | `artifacts/` | The dev-set artifacts the portal grades (written by `eval/run.py`, never by hand) |
 | `AGENTS.md` | The competition rules, for a coding agent working on this entry (from the official submission template) |
 
-Settings under `env:` in `submission.yaml`: `REASONING_EFFORT`, `MAX_OUTPUT_TOKENS`, `MAX_REVIEW_ROUNDS`.
+Settings under `env:` in `submission.yaml`: `REASONING_EFFORT`, `MAX_OUTPUT_TOKENS`, `MAX_REVIEW_ROUNDS`, `MODEL_TIMEOUT_SEC`.
 
 ## Results (local dev runs)
 
 | Harness · model | Tasks | Score |
 |---|---|---|
 | minimal starter · Gemini 3.8 Flash (tag `minimal-baseline`) | seismic-diaphragm-shear 0.259, wind-diaphragm-shear 0.117 | **0.188** (2 tasks) |
-| Deep Agents · Gemini 3.8 Flash | 2-task test run in progress | – |
+| Deep Agents · Gemini 3.8 Flash | seismic-diaphragm-shear 0.222, wind-diaphragm-shear 0.178 | **0.200** (2 tasks) |
+| Deep Agents · Gemini 4 Neon | 2-task run in progress | – |
+
+Local runs grade `rubric`/`checks-judge` tasks with Gemini 4 Neon as judge (`JUDGE_MODEL=gemini-4-neon`), not the official Claude Opus 5.5 judge.
 
 Reference (ple-bench.com dev leaderboard, 29 tasks × 3 runs): best published pair is Hermes + Gemini 4 Neon at 0.599.

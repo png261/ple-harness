@@ -23,6 +23,7 @@ import uuid
 
 import taskbridge
 from deepagents import create_deep_agent
+from deepagents.backends.composite import CompositeBackend
 from deepagents.backends.protocol import (
     ExecuteResponse,
     FileDownloadResponse,
@@ -40,6 +41,8 @@ EFFORT = os.environ.get("REASONING_EFFORT") or (
     "max" if any(m in MODEL.lower() for m in MAX_EFFORT_MODELS) else "high"
 )
 MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "32000"))
+MODEL_TIMEOUT_SEC = int(os.environ.get("MODEL_TIMEOUT_SEC", "600"))
+SCRATCH_REMOTE = "/tmp/ple_harness/scratch"
 STOP_BEFORE_SEC = 300  # stop the agent this long before the task's time limit
 REVIEW_MIN_SEC = 1800  # start another review round only with this much time left
 MAX_REVIEW_ROUNDS = int(os.environ.get("MAX_REVIEW_ROUNDS", "2"))
@@ -323,10 +326,19 @@ async def solve(session: taskbridge.Session) -> str:
       model=MODEL,
       reasoning_effort=EFFORT,
       max_tokens=MAX_OUTPUT_TOKENS,
-      timeout=1800,
+      # stream so a slow reasoning turn keeps the connection alive; give up on a
+      # stalled call after MODEL_TIMEOUT_SEC instead of losing half an hour
+      streaming=True,
+      stream_usage=True,
+      timeout=MODEL_TIMEOUT_SEC,
       max_retries=6,
       use_responses_api=False,
   )
+  # Deep Agents offloads long histories and large tool results under the
+  # backend's artifacts root (default "/", not writable by the task user):
+  # keep them in a scratch folder of the task container instead.
+  backend = CompositeBackend(
+      default=TaskSandbox(session, loop), routes={}, artifacts_root=SCRATCH_REMOTE)
   agent = create_deep_agent(
       model=model,
       tools=tools,
@@ -338,7 +350,7 @@ async def solve(session: taskbridge.Session) -> str:
                          "reports concrete defects. Give it the brief path and the deliverable paths.",
           "system_prompt": REVIEWER,
       }],
-      backend=TaskSandbox(session, loop),
+      backend=backend,
       checkpointer=InMemorySaver(),
   )
   config = {"configurable": {"thread_id": str(uuid.uuid4())}, "recursion_limit": 9_999}
