@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-04T05:14:18Z",
+  "harness": {
+    "name": "minimal",
+    "model_api": "google-cloud/gemini-3.8-flash",
+    "tree": "9e500fbd8cf658590da6cae16b63455cc4f3dda37c431ad10973c15859171591",
+    "files": {
+      ".gitignore": "100644 fda3ba9bfb473fac576abce66431240652b74131",
+      "README.md": "100644 16c622341f5fc78a465dc8027803355fee4c27fd",
+      "requirements.txt": "100644 13ba6dbe5a230d71da63dd42ee49e86f580056dc",
+      "serve.py": "100644 6ff3a26363ece6ed6d7a8ed1b3f2113440e27263",
+      "submission.yaml": "100644 46e88b4d7f897dd4778a885fab116c4634805b75",
+      "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40"
+    },
+    "commit": "7fb0a1df2aff692d6b02951e8ee450ee3d705a3c",
+    "dirty": false
+  },
+  "tasks": {
+    "seismic-diaphragm-shear": {
+      "run": "minimal-2tasks",
+      "trial": "seismic-diaphragm-shear__PAQhida",
+      "ended": "ok",
+      "reward": 0.258824,
+      "tree": "9e500fbd8cf658590da6cae16b63455cc4f3dda37c431ad10973c15859171591",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task6_seismic_diaphragm_shear__blind/output/submission.zip": "5d868ec8371f6232f77f9502fdfcfd91b6125d4a"
+      },
+      "final_message": "6f30519ea98b65b300e5ca0ebbec8af69b625d00",
+      "deleted": [],
+      "skipped": []
+    },
+    "wind-diaphragm-shear": {
+      "run": "minimal-2tasks",
+      "trial": "wind-diaphragm-shear__4HoxXDV",
+      "ended": "ok",
+      "reward": 0.11746,
+      "tree": "9e500fbd8cf658590da6cae16b63455cc4f3dda37c431ad10973c15859171591",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "e94dd269030eb382bf8ae87fffaa9a7a490ec71a"
+      },
+      "final_message": "34286fa79dd469bfed8ec4f27f0bd5f2016fe569",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}
