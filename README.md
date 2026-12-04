@@ -1,47 +1,47 @@
-# minimal: a short tool-calling loop on Gemini 3.8 Flash
+# Deep Agents harness for Physical-Engineering's Last Exam
 
-The smallest complete harness in this repository (under 250 lines of code in
-`serve.py`, built on `taskbridge.py`) and the easiest starting point for a
-custom agent. It calls the Google-sponsored `google-cloud/gemini-3.8-flash`
-model, so it needs no API key.
+An entry for the PLE harness competition: [LangChain Deep Agents](https://github.com/langchain-ai/deepagents) (planner, sub-agents, file tools, context summarization) driving a Google-sponsored model, with its tools pointed at the task container.
+
+## Use it
+
+1. Clone this repository next to the competition repository ([google-research/ple](https://github.com/google-research/ple)).
+2. Set `model_api` in `submission.yaml` (see `uv run python -m kit models`).
+3. From the competition repository (a `google-cloud` model needs the local proxy, see `docs/models.md`):
+   ```bash
+   uv run python -m kit check ../ple-harness --cancel-test
+   uv run python eval/run.py ../ple-harness          # writes artifacts/
+   ```
+4. Commit everything, `artifacts/` included (`git add -A`), push, and submit the commit on the competition site. This repository is private: install the [PLE-submission](https://github.com/apps/ple-submission) GitHub App on it before submitting.
 
 ## How it works
 
-`solve(session)` in `serve.py` implements the entire agent loop:
+For each task, `harness.solve`:
 
-1. Sends a concise system prompt, the task instruction, and three tools (`bash`, `read_file`, and `write_file`).
-2. Executes each tool call inside the task container via `session.exec`,
-   `session.read_file`, or `session.write_file`, and returns the output to the
-   model along with the remaining task time in minutes.
-3. When the model responds without calling a tool, that response becomes
-   `final_message`. If a response is empty or truncated at the token limit, the
-   loop nudges the model to continue (up to `MAX_NUDGES = 3` times) and
-   concatenates truncated replies.
-4. Four minutes before the task deadline (`WRAP_UP_SEC`), any in-flight model call is cancelled and the model is asked for its final summary with `tool_choice="none"`.
-5. Transient API failures (`429`, `5xx`, or dropped connections) are logged and retried with backoff (`RETRY_WAITS`, 5 seconds to 2 minutes, stopping before the wrap-up deadline) without polluting the conversation history. If the endpoint returns a `400` context-length error, the older half of long tool outputs is trimmed to the first 1,000 characters (`CUT_KEEP`) and the call is retried.
+1. copies the `skills/` into the task container (`/tmp/ple_harness/skills/`) and connects to the task's MCP servers, if any;
+2. builds a Deep Agent whose shell and file tools run in the task container through `taskbridge` (`TaskSandbox`), with a `reviewer` sub-agent, a `time_left` tool and `mcp_find` / `mcp_call` for MCP tools;
+3. runs a work round, then up to `MAX_REVIEW_ROUNDS` review-and-fix rounds while at least 30 minutes remain, and stops 5 minutes before the time limit;
+4. returns the agent's last answer as the final message.
 
-Every non-empty text response updates `session.final_message` so `taskbridge`
-still sends the latest summary if the task is cancelled. Token usage is reported
-after each call via `session.usage`. Assistant messages are appended via
-`model_dump()` so provider-specific fields (like Gemini's thought signatures)
-are preserved across turns.
+## Files
 
 | File | Purpose |
 |---|---|
-| `serve.py` | Agent loop and tool definitions |
-| `taskbridge.py` | Serve protocol implementation (shared across Python samples) |
-| `requirements.txt` | Pinned `openai` and `websockets` dependencies |
-| `submission.yaml` | Model declaration, build command, and server startup command |
+| `submission.yaml` | The model, and the install and start commands |
+| `serve.py` | The WebSocket endpoint: hands each task to `harness.solve` |
+| `harness.py` | The Deep Agents harness. Edit `SYSTEM` / `REVIEWER` (prompts), `MAX_REVIEW_ROUNDS`, `STOP_BEFORE_SEC`, `REVIEW_MIN_SEC` |
+| `skills/` | Five general engineering skills the agent loads on demand: reading documents, document control, requirement registers, calculations, deliverable QA |
+| `taskbridge.py` | The competition protocol (from the competition kit) |
+| `requirements.txt` | Deep Agents 0.7.44 and its stack, pinned |
+| `artifacts/` | The dev-set artifacts the portal grades (written by `eval/run.py`, never by hand) |
+| `AGENTS.md` | The competition rules, for a coding agent working on this entry (from the official submission template) |
 
-## Customizing
+Settings under `env:` in `submission.yaml`: `REASONING_EFFORT`, `MAX_OUTPUT_TOKENS`, `MAX_REVIEW_ROUNDS`.
 
-Because the OpenAI SDK reads `OPENAI_BASE_URL` and `OPENAI_API_KEY` (which the evaluator sets for every model), you can switch to any model in [`docs/models.md`](../../docs/models.md) just by changing `model_api` in `submission.yaml`.
+## Results (local dev runs)
 
-- For models with smaller context windows, set a lower `MAX_OUTPUT_TOKENS` (default `32000`) under `env:` in `submission.yaml`.
-- To try it locally without a Google Cloud project for `kit/model_proxy`, set
-  `model_api: gemini/gemini-3.8-flash` and put `GEMINI_API_KEY` in your
-  environment or `--env-file`. That entry runs locally only; submit it with a
-  `google-cloud/<id>` model.
-- Always generate your `artifacts/` with the same `model_api` you submit.
+| Harness · model | Tasks | Score |
+|---|---|---|
+| minimal starter · Gemini 3.8 Flash (tag `minimal-baseline`) | seismic-diaphragm-shear 0.259, wind-diaphragm-shear 0.117 | **0.188** (2 tasks) |
+| Deep Agents · Gemini 3.8 Flash | 2-task test run in progress | – |
 
-To keep the code minimal, this starter omits task MCP tools (so `kit check` prints a warning at the `mcp` stage), streaming, and compaction into notes (it only cuts old tool results once the context is full). See [`custom-openai`](../custom-openai/) for a full harness with those features, or [`plan-verify`](../plan-verify/) for a multi-role planner/worker/verifier loop built on `minimal`.
+Reference (ple-bench.com dev leaderboard, 29 tasks × 3 runs): best published pair is Hermes + Gemini 4 Neon at 0.599.
